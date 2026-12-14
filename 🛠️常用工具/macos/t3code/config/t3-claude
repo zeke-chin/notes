@@ -1,0 +1,77 @@
+#!/bin/bash
+# T3 Code 用的 Claude 可执行文件：在 cc-runtime 开发机里运行 claude。
+# Claude 进程（身份、出口）留在开发机里，它的 Bash 经 remote-shell 回到 Mac 执行。
+# 以 t3-claude-<机器名> 的名字调用（软链接），例如 t3-claude-dev-california。
+set -u
+
+machine=$(basename "$0")
+machine=${machine#t3-claude-}
+if [ -z "$machine" ] || [ "$machine" = "t3-claude" ]; then
+  echo "t3-claude: 请通过 t3-claude-<开发机名> 软链接调用" >&2
+  exit 2
+fi
+container="cc-runtime-${machine}-1"
+docker=/usr/local/bin/docker
+[ -x "$docker" ] || docker=$(command -v docker)
+
+# 只有共享目录在开发机里路径相同。其他目录（如探测时的服务器 cwd）退到开发机家目录，
+# 不悄悄换成别的 Mac 目录：那样 Read/Edit 和 Bash 看到的相对路径会对不上。
+cwd=$PWD
+case "$cwd/" in
+  /Users/zeke/workspace/*|/Users/zeke/Downloads/*) ;;
+  *) cwd=/home/dev ;;
+esac
+
+# Mac 的 PATH、HOME 等不能带进容器，只转发 Claude 和 T3 自己的变量。
+# CLAUDE_CONFIG_DIR 指向 Mac 上的影子目录，开发机里的 claude 用自己的默认目录。
+envargs=()
+for name in $(compgen -e); do
+  case "$name" in
+    CLAUDE_CONFIG_DIR|CLAUDE_CODE_SHELL|CLAUDE_CODE_TMPDIR) ;;
+    CLAUDE_*|T3CODE_*|MCP_*|DISABLE_*|MAX_THINKING_TOKENS|MAX_MCP_OUTPUT_TOKENS|BASH_DEFAULT_TIMEOUT_MS|BASH_MAX_TIMEOUT_MS|BASH_MAX_OUTPUT_LENGTH)
+      envargs+=(-e "$name") ;;
+  esac
+done
+# remote-shell 把 CC_REMOTE_ENV_<名字> 去掉前缀带到 Mac 上的命令里：T3 靠它把端口归到 thread。
+if [ -n "${T3CODE_THREAD_ID:-}" ]; then
+  export CC_REMOTE_ENV_T3CODE_THREAD_ID=$T3CODE_THREAD_ID
+  envargs+=(-e CC_REMOTE_ENV_T3CODE_THREAD_ID)
+fi
+# 本次启动的标记：docker exec 的客户端被杀时，容器里的进程不会跟着退出，按这个标记清理。
+export T3_CLAUDE_RUN_ID="$$-$(date +%s)-$RANDOM$RANDOM"
+envargs+=(-e T3_CLAUDE_RUN_ID)
+
+# 容器里的清理脚本：给带本次标记的进程发信号（claude 及它启动的进程）。
+kill_script='
+  for p in /proc/[0-9]*; do
+    tr "\0" "\n" < "$p/environ" 2>/dev/null | grep -qx "T3_CLAUDE_RUN_ID=$1" && kill -"$2" "${p#/proc/}" 2>/dev/null
+  done'
+stop_in_container() {
+  "$docker" exec "$container" sh -c "$kill_script" sh "$T3_CLAUDE_RUN_ID" "$1" >/dev/null 2>&1
+}
+
+"$docker" exec -i -u dev -w "$cwd" -e HOME=/home/dev -e USER=dev \
+  ${envargs[@]+"${envargs[@]}"} "$container" /home/dev/.local/bin/claude "$@" <&0 &
+child=$!
+
+# 看门狗：T3 可能对整个进程组发 SIGKILL，trap 来不及运行。它在单独的进程组里等本脚本退出，
+# 再清理容器里剩下的进程。不带 T3 的进程标记，免得被 T3 当作 claude 的子进程一起杀掉；
+# 也不持有 stdout/stderr，T3 要等这两条管道关闭。
+env -u T3CODE_CLAUDE_CLI perl -e 'setpgrp(0, 0); exec @ARGV' /bin/bash -c '
+  while kill -0 "$1" 2>/dev/null; do sleep 2; done
+  "$2" exec "$3" sh -c "$5" sh "$4" KILL >/dev/null 2>&1
+' t3-claude-watchdog "$$" "$docker" "$container" "$T3_CLAUDE_RUN_ID" "$kill_script" </dev/null >/dev/null 2>&1 &
+
+on_signal() {
+  stop_in_container TERM
+  kill -TERM "$child" 2>/dev/null
+}
+trap on_signal TERM INT HUP
+
+status=0
+wait "$child" || status=$?
+# 被 trap 打断的 wait 会提前返回，等子进程真正退出。
+while kill -0 "$child" 2>/dev/null; do
+  wait "$child" || status=$?
+done
+exit "$status"

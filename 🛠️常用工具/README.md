@@ -12,4 +12,5 @@
 ## macOS 软件
 
 - [Zed](macos/zed/README.md)：代码编辑器（fork 版），备份了设置、快捷键和自定义主题。
+- [T3 Code](macos/t3code/README.md)：编码 agent 的 GUI 和编排层。记录了本机 Codex 加 cc-runtime 开发机里的 Claude Code 的接入方式：包装脚本、影子配置目录、MCP 反向隧道。
 - [Karabiner-Elements](macos/karabiner-elements/README.md)：macOS 键盘改键与自动化工具，备份了键位映射、锁屏及 Ghostty 按 `Ctrl+b` 自动切英文规则。

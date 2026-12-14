@@ -1,0 +1,25 @@
+{
+  "providerInstances": {
+    "claude-california": {
+      "driver": "claudeAgent",
+      "displayName": "Claude · California",
+      "enabled": true,
+      "config": {
+        "binaryPath": "/Users/zeke/.local/bin/t3-claude-dev-california",
+        "homePath": "/Users/zeke/.config/t3-claude/dev-california",
+        "launchArgs": "--no-chrome"
+      }
+    },
+    "claude-louis": {
+      "driver": "claudeAgent",
+      "displayName": "Claude · Louis",
+      "enabled": true,
+      "config": {
+        "binaryPath": "/Users/zeke/.local/bin/t3-claude-dev-california-louis",
+        "homePath": "/Users/zeke/.config/t3-claude/dev-california-louis",
+        "launchArgs": "--no-chrome"
+      }
+    }
+  },
+  "worktreesDirectory": "/Users/zeke/workspace/.t3-worktrees"
+}

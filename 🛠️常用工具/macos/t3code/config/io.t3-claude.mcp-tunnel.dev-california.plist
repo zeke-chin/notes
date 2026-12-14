@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>io.t3-claude.mcp-tunnel.dev-california</string>
+  <!-- 把开发机 dev-california 里的 127.0.0.1:3773 反向转发到 Mac 上 T3 的 127.0.0.1:3773，让容器里的 claude 连得上 T3 的 MCP。 -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/ssh</string>
+    <string>-N</string>
+    <string>-o</string><string>BatchMode=yes</string>
+    <string>-o</string><string>ExitOnForwardFailure=yes</string>
+    <string>-o</string><string>ServerAliveInterval=15</string>
+    <string>-o</string><string>ServerAliveCountMax=3</string>
+    <string>-R</string><string>127.0.0.1:3773:127.0.0.1:3773</string>
+    <string>dev-CA</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>20</integer>
+  <key>StandardErrorPath</key><string>/Users/zeke/Library/Logs/t3-claude-mcp-tunnel-dev-california.log</string>
+</dict>
+</plist>
