@@ -18,6 +18,8 @@ description = "open a project"
 
 [ui]
 prompt_new_tab_name = false
+# Agent sidebar: blocked > done > working > idle, then most recent state change first.
+agent_panel_sort = "priority"
 
 # Agent logos (herdr-bar "sidebar_logos" reports $logo) and names in brand colors.
 [ui.sidebar.agents]

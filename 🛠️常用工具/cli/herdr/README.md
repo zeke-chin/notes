@@ -36,6 +36,8 @@ description = "open a project"
 
 [ui]
 prompt_new_tab_name = false
+# Agent sidebar: blocked > done > working > idle, then most recent state change first.
+agent_panel_sort = "priority"
 ```
 
 `prefix` 默认是 `Ctrl+b`，先按前缀键，再按对应按键；不带 `prefix+` 的写法（如 `ctrl+cmd+w`）为单次直达快捷键，依赖终端的 Kitty 键盘协议（Ghostty 原生支持且默认未占用这两个组合键），数组写法可同时保留 `prefix+` 兜底：
@@ -51,6 +53,8 @@ prompt_new_tab_name = false
 | `Ctrl+b` → `Shift+n` / `Shift+w` | 新建 / 重命名 workspace |
 | `Ctrl+b` → `c` | 新建 tab（`c` = create，类似 tmux window；配 `prompt_new_tab_name = false` 后不弹窗） |
 | `Ctrl+b` → `Shift+t` | 重命名 tab |
+
+侧边栏 agents 面板用 `ui.agent_panel_sort = "priority"` 排序（默认 `"spaces"` 按 workspace 分组）：先按状态 blocked → done（完成未查看）→ working → idle → unknown，同状态内最近一次状态变化的排前面。注意是「状态变化时间」而不是「最后聚焦时间」，只切过去看一眼不会改变顺序。
 
 ## herdr-bar：搜索跳转与 tab 自动命名
 
